@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marigold — notes, checklist &amp; focus timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Quicksand:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF6EC;
+    --paper:#FFFDF8;
+    --ink:#433C31;
+    --ink-soft:#847A69;
+    --sage:#8CAF8A;
+    --sage-deep:#6B9169;
+    --sage-tint:#E4EEE1;
+    --rose:#E7A6A1;
+    --rose-deep:#D07E78;
+    --rose-tint:#FBEAE7;
+    --lav:#B79FCB;
+    --lav-deep:#93739E;
+    --lav-tint:#EFE7F5;
+    --butter:#F3CE7E;
+    --line:#E9E0D0;
+    --shadow: 0 6px 20px rgba(67,60,49,0.08);
+    --shadow-sm: 0 2px 8px rgba(67,60,49,0.07);
+    --radius: 20px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 10% 5%, #F7EFDD 0%, transparent 45%),
+      radial-gradient(circle at 90% 90%, #EFF3E6 0%, transparent 50%),
+      var(--cream);
+    color:var(--ink);
+    font-family:'Quicksand', system-ui, sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  h1,h2,h3{font-family:'Fraunces', Georgia, serif; margin:0;}
+
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  input, textarea{font-family:inherit; font-size:1rem; color:var(--ink);}
+  input:focus-visible, textarea:focus-visible, button:focus-visible{
+    outline:3px solid var(--butter); outline-offset:2px; border-radius:8px;
+  }
+
+  .app{
+    max-width:760px;
+    margin:0 auto;
+    padding:2.2rem 1.25rem 1rem;
+  }
+
+  /* ---------- Header ---------- */
+  .app-header{ text-align:center; margin-bottom:1.4rem; }
+  .brand{ display:flex; align-items:center; justify-content:center; gap:.5rem; }
+  .brand-mark{
+    display:inline-block; width:34px; height:34px; flex:none;
+  }
+  .app-header h1{ font-size:2.1rem; font-weight:600; color:var(--ink); letter-spacing:.01em; }
+  .tagline{ margin:.35rem 0 0; color:var(--ink-soft); font-size:.95rem; font-weight:500; }
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex; gap:.5rem; justify-content:center; margin-bottom:-1px; position:relative; z-index:2;
+    flex-wrap:wrap;
+  }
+  .tab{
+    --tab-color: var(--sage);
+    padding:.65rem 1.3rem;
+    border-radius:16px 16px 0 0;
+    background:var(--tab-color);
+    color:#fff;
+    font-weight:600;
+    font-size:.98rem;
+    opacity:.55;
+    transform:translateY(6px) scale(.97);
+    transition:transform .18s ease, opacity .18s ease;
+  }
+  .tab:hover{ opacity:.8; }
+  .tab.active{
+    opacity:1;
+    transform:translateY(0) scale(1);
+    box-shadow:var(--shadow-sm);
+  }
+
+  /* ---------- Card / panels ---------- */
+  .card{
+    background:var(--paper);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:1.6rem 1.5rem 1.9rem;
+    position:relative;
+    z-index:1;
+    min-height:420px;
+  }
+  .panel{ display:none; animation:fadeIn .25s ease; }
+  .panel.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+    margin-bottom:1.1rem;
+  }
+  .panel-head h2{ font-size:1.4rem; font-weight:600; }
+
+  .empty-msg{ color:var(--ink-soft); font-style:italic; font-size:.95rem; text-align:center; padding:1.6rem 0; }
+
+  .btn{
+    padding:.6rem 1.2rem; border-radius:999px; font-weight:600; font-size:.95rem;
+    transition:transform .12s ease, filter .12s ease; white-space:nowrap;
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn-sage{ background:var(--sage); color:#fff; }
+  .btn-sage:hover{ filter:brightness(1.06); }
+  .btn-rose{ background:var(--rose); color:#fff; }
+  .btn-rose:hover{ filter:brightness(1.06); }
+  .btn-lavender{ background:var(--lav); color:#fff; }
+  .btn-lavender:hover{ filter:brightness(1.06); }
+  .btn-ghost{ background:var(--cream); color:var(--ink-soft); border:1px solid var(--line); }
+  .btn-ghost:hover{ color:var(--ink); }
+
+  /* ---------- Notes ---------- */
+  .search-wrap input{
+    padding:.5rem .9rem; border-radius:999px; border:1px solid var(--line); background:var(--cream);
+    width:180px; max-width:45vw;
+  }
+  .note-form{ display:flex; flex-direction:column; gap:.6rem; margin-bottom:1.4rem; }
+  .note-form input, .note-form textarea{
+    padding:.7rem .9rem; border-radius:14px; border:1px solid var(--line); background:var(--cream); resize:vertical;
+  }
+  .note-form-actions{ display:flex; gap:.6rem; align-items:center; }
+
+  .notes-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:1rem;
+  }
+  .note-card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:.9rem 1rem 1rem;
+    box-shadow:var(--shadow-sm);
+    transform:rotate(var(--rot,0deg));
+    transition:transform .15s ease, box-shadow .15s ease;
+    cursor:pointer;
+    position:relative;
+    display:flex; flex-direction:column; gap:.4rem;
+  }
+  .note-card:hover{ transform:rotate(0deg) translateY(-2px); box-shadow:var(--shadow); }
+  .note-card-head{ display:flex; justify-content:space-between; gap:.4rem; align-items:flex-start; }
+  .note-card h3{ font-size:1.02rem; font-weight:600; line-height:1.3; word-break:break-word; }
+  .note-del, .task-del{
+    color:var(--ink-soft); font-size:.85rem; line-height:1; padding:.15rem .3rem; border-radius:8px; flex:none;
+  }
+  .note-del:hover, .task-del:hover{ color:var(--rose-deep); background:var(--rose-tint); }
+  .note-body{ font-size:.9rem; color:var(--ink-soft); margin:0; white-space:pre-wrap; word-break:break-word;
+    display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
+  .note-date{ font-size:.75rem; color:var(--ink-soft); opacity:.8; }
+
+  /* ---------- Checklist ---------- */
+  .filter-group{ display:flex; gap:.4rem; }
+  .chip{
+    padding:.35rem .8rem; border-radius:999px; font-size:.85rem; font-weight:600;
+    background:var(--cream); color:var(--ink-soft); border:1px solid var(--line);
+  }
+  .chip.active{ background:var(--rose); color:#fff; border-color:var(--rose); }
+
+  .task-form{ display:flex; gap:.6rem; margin-bottom:1.2rem; }
+  .task-form input{
+    flex:1; padding:.7rem .9rem; border-radius:14px; border:1px solid var(--line); background:var(--cream);
+  }
+
+  .task-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.55rem; }
+  .task-item{
+    display:flex; align-items:center; gap:.7rem;
+    background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:.65rem .8rem;
+    transition:background .15s ease;
+  }
+  .task-item.done{ background:var(--sage-tint); }
+  .checkbox{ display:inline-flex; position:relative; flex:none; cursor:pointer; }
+  .checkbox input{ position:absolute; opacity:0; width:26px; height:26px; margin:0; cursor:pointer; }
+  .checkbox .box{
+    width:26px; height:26px; border-radius:8px; border:2px solid var(--sage-deep); background:#fff;
+    display:flex; align-items:center; justify-content:center; transition:background .15s ease, border-color .15s ease;
+  }
+  .checkbox input:checked + .box{ background:var(--sage-deep); border-color:var(--sage-deep); }
+  .check-mark{ width:16px; height:16px; fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:24; stroke-dashoffset:24; transition:stroke-dashoffset .2s ease; }
+  .checkbox input:checked + .box .check-mark{ stroke-dashoffset:0; }
+  .task-text{ flex:1; word-break:break-word; }
+  .task-item.done .task-text{ text-decoration:line-through; color:var(--ink-soft); }
+  .task-stats{ margin-top:1rem; font-size:.85rem; color:var(--ink-soft); text-align:right; }
+
+  /* ---------- Pomodoro ---------- */
+  .pomodoro{ display:flex; flex-direction:column; align-items:center; gap:1rem; }
+  .session-pill{
+    padding:.35rem 1rem; border-radius:999px; font-weight:700; font-size:.85rem; letter-spacing:.03em;
+    background:var(--lav-tint); color:var(--lav-deep); text-transform:uppercase;
+  }
+  .timer-ring-wrap{ position:relative; width:220px; height:220px; }
+  .timer-ring{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:var(--line); stroke-width:10; }
+  .ring-progress{
+    fill:none; stroke:var(--lav); stroke-width:10; stroke-linecap:round;
+    stroke-dasharray:565.48; stroke-dashoffset:0; transition:stroke-dashoffset .25s linear, stroke .25s ease;
+  }
+  .timer-display{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono', monospace; font-size:2.4rem; font-weight:700; color:var(--ink);
+  }
+  .timer-controls{ display:flex; gap:.6rem; }
+  .timer-settings{
+    display:flex; gap:1.1rem; flex-wrap:wrap; justify-content:center;
+    font-size:.85rem; color:var(--ink-soft); font-weight:600;
+  }
+  .timer-settings label{ display:flex; flex-direction:column; align-items:center; gap:.3rem; }
+  .timer-settings input{
+    width:64px; text-align:center; padding:.4rem; border-radius:10px; border:1px solid var(--line); background:var(--cream);
+  }
+  .cycle-dots{ display:flex; gap:.4rem; }
+  .cycle-dot{ width:9px; height:9px; border-radius:50%; background:var(--line); }
+  .cycle-dot.filled{ background:var(--lav); }
+  .pomodoro-note{ font-size:.85rem; color:var(--ink-soft); margin:0; }
+
+  /* ---------- Garden ---------- */
+  .garden-wrap{ margin-top:1.4rem; text-align:center; }
+  .garden-label{ font-size:.8rem; color:var(--ink-soft); margin-bottom:.4rem; }
+  .garden{
+    background:linear-gradient(to bottom, transparent 60%, var(--sage-tint) 60%);
+    border-radius:14px;
+    min-height:56px;
+    display:flex; align-items:flex-end; justify-content:center; flex-wrap:wrap;
+    gap:0 2px;
+    padding:.4rem .5rem 0;
+  }
+  .bloom{ width:26px; height:30px; flex:none; }
+  .garden-empty{ color:var(--ink-soft); font-size:.8rem; font-style:italic; align-self:center; padding-bottom:.6rem; }
+
+  footer.credit{ text-align:center; color:var(--ink-soft); font-size:.75rem; margin:1.4rem 0 .5rem; }
+
+  @media (max-width:520px){
+    .app-header h1{ font-size:1.7rem; }
+    .timer-ring-wrap{ width:180px; height:180px; }
+    .timer-display{ font-size:1.9rem; }
+    .card{ padding:1.2rem 1rem 1.5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 34 34" fill="none">
+        <path d="M17 30V17" stroke="#6B9169" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M17 20c-5 0-9-4-9-9 5 0 9 4 9 9Z" fill="#8CAF8A"/>
+        <path d="M17 17c5 0 9-4 9-9-5 0-9 4-9 9Z" fill="#B79FCB"/>
+        <circle cx="17" cy="8" r="4.5" fill="#F3CE7E"/>
+      </svg>
+      <h1>Marigold</h1>
+    </div>
+    <p class="tagline">a little notebook that grows with you</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="notes" style="--tab-color:var(--sage)" role="tab" aria-selected="true">Notes</button>
+    <button class="tab" data-tab="checklist" style="--tab-color:var(--rose)" role="tab" aria-selected="false">Checklist</button>
+    <button class="tab" data-tab="pomodoro" style="--tab-color:var(--lav)" role="tab" aria-selected="false">Focus Timer</button>
+  </nav>
+
+  <main class="card">
+
+    <!-- NOTES -->
+    <section id="notes" class="panel active">
+      <div class="panel-head">
+        <h2>Notes</h2>
+        <div class="search-wrap"><input id="noteSearch" type="text" placeholder="Search notes…" autocomplete="off"></div>
+      </div>
+      <form id="noteForm" class="note-form">
+        <input id="noteTitle" type="text" placeholder="Title" maxlength="80" required>
+        <textarea id="noteBody" placeholder="Write it down before it flutters away…" rows="3" required></textarea>
+        <div class="note-form-actions">
+          <button type="submit" class="btn btn-sage" id="noteSubmitBtn">Add note</button>
+          <button type="button" class="btn btn-ghost" id="noteCancelBtn" style="display:none;">Cancel edit</button>
+        </div>
+      </form>
+      <div id="notesList" class="notes-grid"></div>
+      <p id="notesEmpty" class="empty-msg">No notes yet. Your first thought is one keystroke away.</p>
+    </section>
+
+    <!-- CHECKLIST -->
+    <section id="checklist" class="panel">
+      <div class="panel-head">
+        <h2>Checklist</h2>
+        <div class="filter-group">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="active">To do</button>
+          <button class="chip" data-filter="done">Done</button>
+        </div>
+      </div>
+      <form id="taskForm" class="task-form">
+        <input id="taskInput" type="text" placeholder="What needs doing right away?" required autocomplete="off">
+        <button type="submit" class="btn btn-rose">Add</button>
+      </form>
+      <ul id="taskList" class="task-list"></ul>
+      <p id="taskEmpty" class="empty-msg">Nothing on the list. Add something, or enjoy the quiet.</p>
+      <div class="task-stats" id="taskStats"></div>
+    </section>
+
+    <!-- POMODORO -->
+    <section id="pomodoro" class="panel">
+      <div class="panel-head"><h2>Focus Timer</h2></div>
+      <div class="pomodoro">
+        <div class="session-pill" id="sessionLabel">Focus</div>
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+            <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="90"></circle>
+          </svg>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+        </div>
+        <div class="timer-controls">
+          <button id="startPauseBtn" class="btn btn-lavender">Start</button>
+          <button id="resetBtn" class="btn btn-ghost">Reset</button>
+          <button id="skipBtn" class="btn btn-ghost">Skip</button>
+        </div>
+        <div class="timer-settings">
+          <label>Focus (min)<input type="number" id="workMins" min="1" max="180" value="25"></label>
+          <label>Short break<input type="number" id="shortMins" min="1" max="60" value="5"></label>
+          <label>Long break<input type="number" id="longMins" min="1" max="90" value="15"></label>
+        </div>
+        <div class="cycle-dots" id="cycleDots"></div>
+        <p class="pomodoro-note">Focus sessions completed: <span id="sessionCount">0</span></p>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="garden-wrap">
+    <div class="garden-label">Your garden — grows with every task done and every focus session finished</div>
+    <div class="garden" id="garden"><span class="garden-empty" id="gardenEmpty">Nothing planted yet — go finish something!</span></div>
+  </div>
+
+  <footer class="credit">Everything here stays saved on this device.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ Utilities ============ */
+  const $ = (sel, root) => (root||document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root||document).querySelectorAll(sel));
+
+  function escapeHTML(str){
+    return String(str).replace(/[&<>"']/g, ch => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    }[ch]));
+  }
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+  function loadJSON(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ return fallback; }
+  }
+  function saveJSON(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){ /* storage unavailable, ignore */ }
+  }
+
+  function formatDate(ts){
+    const d = new Date(ts);
+    return d.toLocaleDateString(undefined, {month:'short', day:'numeric'}) + ' · ' +
+           d.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});
+  }
+
+  /* ============ Tabs ============ */
+  const tabs = $$('.tab');
+  const panels = $$('.panel');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+      panels.forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected','true');
+      $('#' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  /* ============ NOTES ============ */
+  const NOTES_KEY = 'marigold:notes';
+  let notes = loadJSON(NOTES_KEY, []);
+  let editingNoteId = null;
+
+  const noteForm = $('#noteForm');
+  const noteTitle = $('#noteTitle');
+  const noteBody = $('#noteBody');
+  const noteSubmitBtn = $('#noteSubmitBtn');
+  const noteCancelBtn = $('#noteCancelBtn');
+  const notesList = $('#notesList');
+  const notesEmpty = $('#notesEmpty');
+  const noteSearch = $('#noteSearch');
+
+  function renderNotes(){
+    const q = noteSearch.value.trim().toLowerCase();
+    const filtered = notes.filter(n =>
+      !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)
+    ).sort((a,b) => b.updated - a.updated);
+
+    notesList.innerHTML = '';
+    notesEmpty.style.display = filtered.length ? 'none' : 'block';
+    if(!notes.length){ notesEmpty.textContent = 'No notes yet. Your first thought is one keystroke away.'; }
+    else if(!filtered.length){ notesEmpty.textContent = 'No notes match that search.'; }
+
+    filtered.forEach((n, i) => {
+      const rot = (i % 2 === 0 ? -1 : 1) * (0.5 + (i % 3) * 0.4);
+      const card = document.createElement('div');
+      card.className = 'note-card';
+      card.style.setProperty('--rot', rot + 'deg');
+      card.dataset.id = n.id;
+      card.innerHTML =
+        '<div class="note-card-head">' +
+          '<h3>' + escapeHTML(n.title) + '</h3>' +
+          '<button class="note-del" aria-label="Delete note" data-id="' + n.id + '">✕</button>' +
+        '</div>' +
+        '<p class="note-body">' + escapeHTML(n.body) + '</p>' +
+        '<span class="note-date">' + formatDate(n.updated) + '</span>';
+      notesList.appendChild(card);
+    });
+  }
+
+  noteForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const title = noteTitle.value.trim();
+    const body = noteBody.value.trim();
+    if(!title || !body) return;
+
+    if(editingNoteId){
+      const n = notes.find(n => n.id === editingNoteId);
+      if(n){ n.title = title; n.body = body; n.updated = Date.now(); }
+      editingNoteId = null;
+      noteSubmitBtn.textContent = 'Add note';
+      noteCancelBtn.style.display = 'none';
+    } else {
+      notes.push({ id: uid(), title, body, updated: Date.now() });
+    }
+    saveJSON(NOTES_KEY, notes);
+    noteForm.reset();
+    renderNotes();
+  });
+
+  noteCancelBtn.addEventListener('click', () => {
+    editingNoteId = null;
+    noteForm.reset();
+    noteSubmitBtn.textContent = 'Add note';
+    noteCancelBtn.style.display = 'none';
+  });
+
+  notesList.addEventListener('click', e => {
+    const delBtn = e.target.closest('.note-del');
+    if(delBtn){
+      const id = delBtn.dataset.id;
+      notes = notes.filter(n => n.id !== id);
+      saveJSON(NOTES_KEY, notes);
+      if(editingNoteId === id){
+        editingNoteId = null;
+        noteForm.reset();
+        noteSubmitBtn.textContent = 'Add note';
+        noteCancelBtn.style.display = 'none';
+      }
+      renderNotes();
+      return;
+    }
+    const card = e.target.closest('.note-card');
+    if(card){
+      const n = notes.find(n => n.id === card.dataset.id);
+      if(!n) return;
+      editingNoteId = n.id;
+      noteTitle.value = n.title;
+      noteBody.value = n.body;
+      noteSubmitBtn.textContent = 'Update note';
+      noteCancelBtn.style.display = 'inline-block';
+      noteTitle.focus();
+    }
+  });
+
+  noteSearch.addEventListener('input', renderNotes);
+
+  /* ============ CHECKLIST ============ */
+  const TASKS_KEY = 'marigold:tasks';
+  let tasks = loadJSON(TASKS_KEY, []);
+  let taskFilter = 'all';
+
+  const taskForm = $('#taskForm');
+  const taskInput = $('#taskInput');
+  const taskList = $('#taskList');
+  const taskEmpty = $('#taskEmpty');
+  const taskStats = $('#taskStats');
+  const filterChips = $$('.chip');
+
+  function renderTasks(){
+    const visible = tasks.filter(t => {
+      if(taskFilter === 'active') return !t.done;
+      if(taskFilter === 'done') return t.done;
+      return true;
+    });
+
+    taskList.innerHTML = '';
+    taskEmpty.style.display = visible.length ? 'none' : 'block';
+
+    visible.forEach(t => {
+      const li = document.createElement('li');
+      li.className = 'task-item' + (t.done ? ' done' : '');
+      li.dataset.id = t.id;
+      li.innerHTML =
+        '<label class="checkbox">' +
+          '<input type="checkbox" class="task-check" ' + (t.done ? 'checked' : '') + '>' +
+          '<span class="box"><svg class="check-mark" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span>' +
+        '</label>' +
+        '<span class="task-text">' + escapeHTML(t.text) + '</span>' +
+        '<button class="task-del" aria-label="Delete task">✕</button>';
+      taskList.appendChild(li);
+    });
+
+    const doneCount = tasks.filter(t => t.done).length;
+    taskStats.textContent = tasks.length
+      ? doneCount + ' of ' + tasks.length + ' done'
+      : '';
+
+    renderGarden();
+  }
+
+  taskForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = taskInput.value.trim();
+    if(!text) return;
+    tasks.push({ id: uid(), text, done: false, createdAt: Date.now() });
+    saveJSON(TASKS_KEY, tasks);
+    taskForm.reset();
+    renderTasks();
+  });
+
+  taskList.addEventListener('click', e => {
+    const li = e.target.closest('.task-item');
+    if(!li) return;
+    const id = li.dataset.id;
+    if(e.target.closest('.task-del')){
+      tasks = tasks.filter(t => t.id !== id);
+      saveJSON(TASKS_KEY, tasks);
+      renderTasks();
+      return;
+    }
+    if(e.target.closest('.checkbox')){
+      const t = tasks.find(t => t.id === id);
+      if(t){ t.done = !t.done; saveJSON(TASKS_KEY, tasks); renderTasks(); }
+    }
+  });
+
+  filterChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      filterChips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      taskFilter = chip.dataset.filter;
+      renderTasks();
+    });
+  });
+
+  /* ============ POMODORO ============ */
+  const POMO_SETTINGS_KEY = 'marigold:pomodoroSettings';
+  const POMO_STATE_KEY = 'marigold:pomodoroState';
+  const POMO_STATS_KEY = 'marigold:pomodoroStats';
+
+  let settings = Object.assign({ work:25, short:5, long:15 }, loadJSON(POMO_SETTINGS_KEY, {}));
+  let stats = Object.assign({ completed:0 }, loadJSON(POMO_STATS_KEY, {}));
+
+  // state: mode ('focus'|'short'|'long'), remainingMs, endTime (null if paused), running, cycleInSet (0-3)
+  let state = Object.assign({
+    mode:'focus',
+    remainingMs: settings.work * 60000,
+    endTime: null,
+    running:false,
+    cycleInSet:0
+  }, loadJSON(POMO_STATE_KEY, {}));
+
+  const workMinsInput = $('#workMins');
+  const shortMinsInput = $('#shortMins');
+  const longMinsInput = $('#longMins');
+  const sessionLabel = $('#sessionLabel');
+  const timerDisplay = $('#timerDisplay');
+  const ringProgress = $('#ringProgress');
+  const startPauseBtn = $('#startPauseBtn');
+  const resetBtn = $('#resetBtn');
+  const skipBtn = $('#skipBtn');
+  const cycleDots = $('#cycleDots');
+  const sessionCountEl = $('#sessionCount');
+
+  workMinsInput.value = settings.work;
+  shortMinsInput.value = settings.short;
+  longMinsInput.value = settings.long;
+  sessionCountEl.textContent = stats.completed;
+
+  const RING_CIRC = 2 * Math.PI * 90;
+
+  function modeDurationMs(mode){
+    if(mode === 'short') return settings.short * 60000;
+    if(mode === 'long') return settings.long * 60000;
+    return settings.work * 60000;
+  }
+  function modeLabel(mode){
+    if(mode === 'short') return 'Short break';
+    if(mode === 'long') return 'Long break';
+    return 'Focus';
+  }
+  function modeColor(mode){
+    if(mode === 'short') return getComputedStyle(document.documentElement).getPropertyValue('--sage').trim();
+    if(mode === 'long') return getComputedStyle(document.documentElement).getPropertyValue('--rose').trim();
+    return getComputedStyle(document.documentElement).getPropertyValue('--lav').trim();
+  }
+
+  function renderCycleDots(){
+    cycleDots.innerHTML = '';
+    for(let i=0;i<4;i++){
+      const dot = document.createElement('span');
+      dot.className = 'cycle-dot' + (i < state.cycleInSet ? ' filled' : '');
+      cycleDots.appendChild(dot);
+    }
+  }
+
+  function persistState(){ saveJSON(POMO_STATE_KEY, state); }
+  function persistSettings(){ saveJSON(POMO_SETTINGS_KEY, settings); }
+  function persistStats(){ saveJSON(POMO_STATS_KEY, stats); }
+
+  function updateDisplay(){
+    const totalMs = modeDurationMs(state.mode);
+    const remaining = state.running ? Math.max(0, state.endTime - Date.now()) : state.remainingMs;
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    timerDisplay.textContent = String(mins).padStart(2,'0') + ':' + String(secs).padStart(2,'0');
+    sessionLabel.textContent = modeLabel(state.mode);
+    ringProgress.style.stroke = modeColor(state.mode);
+    const frac = totalMs > 0 ? remaining / totalMs : 0;
+    ringProgress.style.strokeDashoffset = String(RING_CIRC * (1 - frac));
+    document.title = (state.running ? (mins+':'+String(secs).padStart(2,'0')+' · ') : '') + 'Marigold';
+    startPauseBtn.textContent = state.running ? 'Pause' : (remaining < totalMs ? 'Resume' : 'Start');
+    renderCycleDots();
+  }
+
+  function chime(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, now + i*0.28);
+        gain.gain.linearRampToValueAtTime(0.18, now + i*0.28 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i*0.28 + 0.5);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + i*0.28);
+        osc.stop(now + i*0.28 + 0.55);
+      });
+    }catch(e){ /* audio unavailable, ignore */ }
+  }
+
+  function completeSession(){
+    const finishedMode = state.mode;
+    if(finishedMode === 'focus'){
+      stats.completed += 1;
+      persistStats();
+      sessionCountEl.textContent = stats.completed;
+      state.cycleInSet += 1;
+      renderGarden();
+      if(state.cycleInSet >= 4){
+        state.cycleInSet = 0;
+        state.mode = 'long';
+      } else {
+        state.mode = 'short';
+      }
+    } else {
+      state.mode = 'focus';
+    }
+    state.remainingMs = modeDurationMs(state.mode);
+    state.running = false;
+    state.endTime = null;
+    persistState();
+    chime();
+    updateDisplay();
+  }
+
+  let tickHandle = null;
+  function tick(){
+    if(!state.running) return;
+    const remaining = state.endTime - Date.now();
+    if(remaining <= 0){
+      completeSession();
+      return;
+    }
+    updateDisplay();
+  }
+
+  function startTicking(){
+    if(tickHandle) clearInterval(tickHandle);
+    tickHandle = setInterval(tick, 250);
+  }
+
+  startPauseBtn.addEventListener('click', () => {
+    if(state.running){
+      state.remainingMs = Math.max(0, state.endTime - Date.now());
+      state.endTime = null;
+      state.running = false;
+    } else {
+      if(state.remainingMs <= 0) state.remainingMs = modeDurationMs(state.mode);
+      state.endTime = Date.now() + state.remainingMs;
+      state.running = true;
+      startTicking();
+    }
+    persistState();
+    updateDisplay();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    state.running = false;
+    state.endTime = null;
+    state.remainingMs = modeDurationMs(state.mode);
+    persistState();
+    updateDisplay();
+  });
+
+  skipBtn.addEventListener('click', () => {
+    // Skip does not count toward completed focus sessions or the garden.
+    state.running = false;
+    state.endTime = null;
+    if(state.mode === 'focus'){
+      state.mode = (state.cycleInSet >= 3) ? 'long' : 'short';
+    } else {
+      state.mode = 'focus';
+    }
+    if(state.mode === 'focus' && state.cycleInSet >= 4) state.cycleInSet = 0;
+    state.remainingMs = modeDurationMs(state.mode);
+    persistState();
+    updateDisplay();
+  });
+
+  function handleSettingChange(){
+    settings.work = Math.max(1, parseInt(workMinsInput.value, 10) || 25);
+    settings.short = Math.max(1, parseInt(shortMinsInput.value, 10) || 5);
+    settings.long = Math.max(1, parseInt(longMinsInput.value, 10) || 15);
+    persistSettings();
+    if(!state.running){
+      state.remainingMs = modeDurationMs(state.mode);
+      persistState();
+      updateDisplay();
+    }
+  }
+  [workMinsInput, shortMinsInput, longMinsInput].forEach(inp => inp.addEventListener('change', handleSettingChange));
+
+  // Resume ticking on load if a session was left running
+  if(state.running && state.endTime){
+    if(state.endTime - Date.now() <= 0){
+      completeSession();
+    } else {
+      startTicking();
+    }
+  }
+  updateDisplay();
+
+  /* ============ GARDEN ============ */
+  const gardenEl = $('#garden');
+  const gardenEmptyEl = $('#gardenEmpty');
+
+  function seededRand(i){
+    const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function flowerSVG(seed){
+    const petalColors = ['#E7A6A1', '#F3CE7E', '#B79FCB'];
+    const petal = petalColors[Math.floor(seededRand(seed)*petalColors.length)];
+    return '<svg viewBox="0 0 26 30" width="100%" height="100%">' +
+      '<line x1="13" y1="30" x2="13" y2="16" stroke="#8CAF8A" stroke-width="2" stroke-linecap="round"/>' +
+      '<g transform="translate(13,10)">' +
+        '<circle cx="0" cy="-6" r="4" fill="' + petal + '"/>' +
+        '<circle cx="5.6" cy="-1.8" r="4" fill="' + petal + '"/>' +
+        '<circle cx="3.4" cy="5" r="4" fill="' + petal + '"/>' +
+        '<circle cx="-3.4" cy="5" r="4" fill="' + petal + '"/>' +
+        '<circle cx="-5.6" cy="-1.8" r="4" fill="' + petal + '"/>' +
+        '<circle cx="0" cy="0" r="3.2" fill="#F3CE7E"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  function leafSVG(seed){
+    const flip = seededRand(seed) > 0.5 ? -1 : 1;
+    return '<svg viewBox="0 0 26 30" width="100%" height="100%">' +
+      '<line x1="13" y1="30" x2="13" y2="6" stroke="#6B9169" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M13 22 Q' + (13 + 8*flip) + ' 18 13 12" fill="#8CAF8A"/>' +
+      '<path d="M13 14 Q' + (13 - 8*flip) + ' 10 13 4" fill="#8CAF8A"/>' +
+    '</svg>';
+  }
+
+  function renderGarden(){
+    const doneTasks = tasks.filter(t => t.done).length;
+    const focusSessions = stats.completed;
+    const total = doneTasks + focusSessions;
+
+    gardenEl.innerHTML = '';
+    if(total === 0){
+      gardenEl.appendChild(gardenEmptyEl);
+      return;
+    }
+
+    // interleave flowers (tasks) and leaves (focus sessions)
+    const items = [];
+    for(let i=0;i<Math.max(doneTasks, focusSessions);i++){
+      if(i < doneTasks) items.push('flower');
+      if(i < focusSessions) items.push('leaf');
+    }
+
+    items.forEach((kind, i) => {
+      const wrap = document.createElement('span');
+      wrap.className = 'bloom';
+      const jitterY = (seededRand(i*3+1) - 0.5) * 10;
+      const rot = (seededRand(i*7+2) - 0.5) * 24;
+      wrap.style.transform = 'translateY(' + jitterY.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
+      wrap.innerHTML = kind === 'flower' ? flowerSVG(i) : leafSVG(i);
+      gardenEl.appendChild(wrap);
+    });
+  }
+
+  /* ============ Init ============ */
+  renderNotes();
+  renderTasks(); // also calls renderGarden()
+})();
+</script>
+</body>
+</html>
